@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Northstar is a thoughtful journal about design, culture, and living well.">
+    <meta name="theme-color" content="#f6f5ef">
+    <title>Northstar — A Journal for Curious Minds</title>
+    <link rel="stylesheet" href="./assets/styles.css">
+  </head>
+  <body>
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3">Skip to content</a>
+    <header class="border-b border-ink/10">
+      <div class="site-container flex min-h-20 items-center justify-between gap-6">
+        <a href="index.html" class="font-serif text-2xl font-bold tracking-tight" aria-label="Northstar home">Northstar<span class="text-clay">.</span></a>
+        <nav aria-label="Primary navigation" class="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 sm:gap-x-8">
+          <a href="index.html" class="nav-link text-clay" aria-current="page">Journal</a>
+          <a href="category.html" class="nav-link">Stories</a>
+          <a href="about.html" class="nav-link">About</a>
+          <a href="contact.html" class="nav-link">Contact</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="site-container grid gap-10 py-16 lg:grid-cols-[1.15fr_.85fr] lg:items-end lg:py-24">
+        <div>
+          <p class="eyebrow">Independent journal · Issue 08</p>
+          <h1 class="mt-5 max-w-4xl text-5xl leading-[0.94] tracking-tight sm:text-7xl lg:text-8xl">Ideas for a more considered life.</h1>
+        </div>
+        <div class="border-l border-ink/20 pl-6 lg:mb-2">
+          <p class="max-w-md text-lg leading-8 text-ink/70">Stories about creative work, thoughtful spaces, and the quiet choices that shape how we live.</p>
+          <a href="#latest" class="mt-6 inline-flex items-center gap-2 text-sm font-bold text-moss hover:text-clay">Explore the latest <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+
+      <section class="site-container pb-20" aria-labelledby="featured-heading">
+        <article class="group grid overflow-hidden rounded-[2rem] bg-ink text-white shadow-soft lg:grid-cols-[1.15fr_.85fr]">
+          <img src="https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&w=1400&q=85" alt="Sunlit room with a wooden desk and leafy plants" width="1400" height="933" class="h-72 w-full object-cover sm:h-[28rem] lg:h-full" fetchpriority="high">
+          <div class="flex flex-col justify-between p-8 sm:p-12 lg:p-14">
+            <div>
+              <p class="eyebrow text-[#e9a183]">Field Notes · Design</p>
+              <h2 id="featured-heading" class="mt-5 text-4xl leading-tight sm:text-5xl">The rooms that help us think more clearly</h2>
+              <p class="mt-6 max-w-lg leading-7 text-white/70">A practical look at light, texture, and the small rituals that turn a workspace into a place of focus.</p>
+            </div>
+            <div class="mt-10 flex items-center justify-between gap-4 border-t border-white/15 pt-6">
+              <span class="text-sm text-white/60">8 min read</span>
+              <a href="article.html" class="rounded-full bg-white px-5 py-3 text-sm font-bold text-ink transition-colors hover:bg-sage">Read story <span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section id="latest" class="bg-white py-20" aria-labelledby="latest-heading">
+        <div class="site-container">
+          <div class="flex items-end justify-between gap-6">
+            <div>
+              <p class="eyebrow">From the journal</p>
+              <h2 id="latest-heading" class="mt-3 text-4xl sm:text-5xl">Latest stories</h2>
+            </div>
+            <a href="category.html" class="hidden text-sm font-bold text-moss hover:text-clay sm:inline">View all stories →</a>
+          </div>
+
+          <div class="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+            <article class="card-link">
+              <a href="article.html" class="block overflow-hidden rounded-2xl">
+                <img src="https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=900&q=85" alt="Geometric concrete building against a blue sky" width="900" height="600" loading="lazy" class="aspect-[3/2] w-full object-cover">
+              </a>
+              <p class="eyebrow mt-5">Architecture</p>
+              <h3 class="mt-2 text-2xl leading-snug"><a href="article.html" class="hover:text-clay">Why honest materials still matter</a></h3>
+              <p class="mt-3 line-clamp-2 leading-7 text-ink/65">The enduring appeal of surfaces that age with grace instead of hiding their history.</p>
+              <p class="mt-5 text-sm text-ink/50">June 12, 2026 · 6 min</p>
+            </article>
+
+            <article class="card-link">
+              <a href="article.html" class="block overflow-hidden rounded-2xl">
+                <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85" alt="Person walking across a misty mountain landscape" width="900" height="600" loading="lazy" class="aspect-[3/2] w-full object-cover">
+              </a>
+              <p class="eyebrow mt-5">Wellbeing</p>
+              <h3 class="mt-2 text-2xl leading-snug"><a href="article.html" class="hover:text-clay">A slower way to move through the day</a></h3>
+              <p class="mt-3 line-clamp-2 leading-7 text-ink/65">What a week of intentional pauses taught us about attention and momentum.</p>
+              <p class="mt-5 text-sm text-ink/50">June 4, 2026 · 5 min</p>
+            </article>
+
+            <article class="card-link">
+              <a href="article.html" class="block overflow-hidden rounded-2xl">
+                <img src="https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=900&q=85" alt="Open notebook and coffee on a wooden table" width="900" height="600" loading="lazy" class="aspect-[3/2] w-full object-cover">
+              </a>
+              <p class="eyebrow mt-5">Creative Practice</p>
+              <h3 class="mt-2 text-2xl leading-snug"><a href="article.html" class="hover:text-clay">The notebook as a place to wander</a></h3>
+              <p class="mt-3 line-clamp-2 leading-7 text-ink/65">Five artists share the habits that keep their most useful ideas from slipping away.</p>
+              <p class="mt-5 text-sm text-ink/50">May 28, 2026 · 7 min</p>
+            </article>
+          </div>
+          <a href="category.html" class="button-secondary mt-10 sm:hidden">View all stories</a>
+        </div>
+      </section>
+
+      <section class="site-container py-20" aria-labelledby="newsletter-heading">
+        <div class="rounded-[2rem] bg-sage px-7 py-12 sm:px-12 lg:flex lg:items-center lg:justify-between lg:gap-16 lg:px-16">
+          <div>
+            <p class="eyebrow">A letter from Northstar</p>
+            <h2 id="newsletter-heading" class="mt-3 text-4xl sm:text-5xl">One thoughtful story, every Sunday.</h2>
+          </div>
+          <form action="contact.html" method="get" class="mt-8 lg:mt-0 lg:w-full lg:max-w-md">
+            <label for="email" class="text-sm font-bold">Email address</label>
+            <div class="mt-2 flex flex-col gap-3 sm:flex-row">
+              <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com" class="field mt-0 min-w-0 flex-1">
+              <button type="submit" class="button-primary shrink-0">Subscribe</button>
+            </div>
+            <p class="mt-3 text-xs text-ink/55">No noise. No tracking. Unsubscribe anytime.</p>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-ink/10">
+      <div class="site-container grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="lg:col-span-2">
+          <a href="index.html" class="font-serif text-2xl font-bold">Northstar<span class="text-clay">.</span></a>
+          <p class="mt-4 max-w-sm leading-7 text-ink/60">A small independent journal for curious people who care about how things are made—and how life is lived.</p>
+        </div>
+        <div>
+          <h2 class="text-sm font-bold">Explore</h2>
+          <div class="mt-4 flex flex-col gap-3 text-sm text-ink/60"><a href="category.html" class="hover:text-clay">Stories</a><a href="about.html" class="hover:text-clay">About</a><a href="contact.html" class="hover:text-clay">Contact</a></div>
+        </div>
+        <div>
+          <h2 class="text-sm font-bold">Follow</h2>
+          <div class="mt-4 flex flex-col gap-3 text-sm text-ink/60"><a href="#instagram" class="hover:text-clay">Instagram</a><a href="#pinterest" class="hover:text-clay">Pinterest</a><a href="#rss" class="hover:text-clay">RSS feed</a></div>
+        </div>
+      </div>
+      <div class="site-container border-t border-ink/10 py-6 text-xs text-ink/45">© 2026 Northstar Journal. Made with care.</div>
+    </footer>
+  </body>
+</html>

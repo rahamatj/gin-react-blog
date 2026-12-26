@@ -1,0 +1,30 @@
+{
+  "name": "gin-react-inertia-crud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@inertiajs/core": "3.12.0",
+    "@inertiajs/react": "3.12.0",
+    "@tanstack/react-table": "^8.21.3",
+    "@tiptap/extension-link": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/react": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "lucide-react": "^1.91.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "8.4.6"
+  }
+}
