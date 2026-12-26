@@ -3,7 +3,9 @@
 A responsive React conversion of the `blog-template`, served by Gin with
 Inertia and Vite.
 
-Demo: https://gin-inertia-react-blog.onrender.com/
+Demo: https://gin-react-blog.onrender.com/
+Email: rahamatj92@gmail.com
+Password: 12345678
 
 
 ## Run locally
