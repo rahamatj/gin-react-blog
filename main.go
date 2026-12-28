@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
@@ -22,6 +23,204 @@ import (
 )
 
 const authCookieName = "northstar_auth"
+
+type category struct {
+	ID           int    `json:"id"`
+	Title        string `json:"title"`
+	DisplayOrder int    `json:"display_order"`
+	CreatedAt    string `json:"created_at"`
+}
+
+func categoryList(db *sql.DB, search, filter, sort, direction string, page, perPage int) ([]category, []string, int, int, int, error) {
+	allowedSorts := map[string]bool{
+		"id":            true,
+		"title":         true,
+		"display_order": true,
+		"created_at":    true,
+	}
+	if !allowedSorts[sort] {
+		sort = "display_order"
+	}
+	if direction != "desc" {
+		direction = "asc"
+	}
+
+	where := []string{}
+	args := []any{}
+	if search != "" {
+		where = append(where, "title LIKE ?")
+		args = append(args, "%"+search+"%")
+	}
+	if filter != "" {
+		where = append(where, "title = ?")
+		args = append(args, filter)
+	}
+
+	whereSQL := ""
+	if len(where) > 0 {
+		whereSQL = " WHERE " + strings.Join(where, " AND ")
+	}
+
+	var total int
+	if err := db.QueryRow("SELECT COUNT(*) FROM categories"+whereSQL, args...).Scan(&total); err != nil {
+		return nil, nil, 0, 0, 0, err
+	}
+
+	lastPage := (total + perPage - 1) / perPage
+	if lastPage < 1 {
+		lastPage = 1
+	}
+	if page > lastPage {
+		page = lastPage
+	}
+
+	rows, err := db.Query(
+		"SELECT id, title, display_order, CAST(created_at AS TEXT) FROM categories"+
+			whereSQL+" ORDER BY "+sort+" "+strings.ToUpper(direction)+" LIMIT ? OFFSET ?",
+		append(args, perPage, (page-1)*perPage)...,
+	)
+	if err != nil {
+		return nil, nil, 0, 0, 0, err
+	}
+	defer rows.Close()
+
+	categories := []category{}
+	for rows.Next() {
+		var item category
+		if err := rows.Scan(&item.ID, &item.Title, &item.DisplayOrder, &item.CreatedAt); err != nil {
+			return nil, nil, 0, 0, 0, err
+		}
+		categories = append(categories, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, nil, 0, 0, 0, err
+	}
+
+	filterRows, err := db.Query("SELECT DISTINCT title FROM categories ORDER BY title")
+	if err != nil {
+		return nil, nil, 0, 0, 0, err
+	}
+	defer filterRows.Close()
+
+	filterOptions := []string{}
+	for filterRows.Next() {
+		var title string
+		if err := filterRows.Scan(&title); err != nil {
+			return nil, nil, 0, 0, 0, err
+		}
+		filterOptions = append(filterOptions, title)
+	}
+	if err := filterRows.Err(); err != nil {
+		return nil, nil, 0, 0, 0, err
+	}
+
+	return categories, filterOptions, page, lastPage, total, nil
+}
+
+func categoryByID(db *sql.DB, id int) (category, error) {
+	var item category
+	err := db.QueryRow(
+		"SELECT id, title, display_order, CAST(created_at AS TEXT) FROM categories WHERE id = ?",
+		id,
+	).Scan(&item.ID, &item.Title, &item.DisplayOrder, &item.CreatedAt)
+	return item, err
+}
+
+func updateCategory(db *sql.DB, id int, title string, displayOrder int, createdAt time.Time) (bool, error) {
+	result, err := db.Exec(
+		"UPDATE categories SET title = ?, display_order = ?, created_at = ? WHERE id = ?",
+		title,
+		displayOrder,
+		createdAt.Format("2006-01-02 15:04:05"),
+		id,
+	)
+	if err != nil {
+		return false, err
+	}
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	return rowsAffected > 0, nil
+}
+
+func deleteCategory(db *sql.DB, id int) (bool, error) {
+	result, err := db.Exec("DELETE FROM categories WHERE id = ?", id)
+	if err != nil {
+		return false, err
+	}
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	return rowsAffected > 0, nil
+}
+
+func validateCategory(title, displayOrder, createdAt string) (int, time.Time, map[string]string) {
+	errors := map[string]string{}
+	title = strings.TrimSpace(title)
+	displayOrder = strings.TrimSpace(displayOrder)
+	createdAt = strings.TrimSpace(createdAt)
+
+	if title == "" {
+		errors["title"] = "Title is required."
+	}
+
+	displayOrderValue, err := strconv.Atoi(displayOrder)
+	if err != nil || displayOrderValue < 0 {
+		errors["display_order"] = "Display order must be a non-negative integer."
+	}
+
+	var createdAtValue time.Time
+	if createdAt == "" {
+		errors["created_at"] = "Created at is required."
+	} else {
+		createdAtValue, err = time.Parse("2006-01-02T15:04", createdAt)
+		if err != nil {
+			createdAtValue, err = time.Parse("2006-01-02T15:04:05", createdAt)
+		}
+		if err != nil {
+			errors["created_at"] = "Enter a valid created-at date and time."
+		}
+	}
+
+	return displayOrderValue, createdAtValue, errors
+}
+
+func parseCategoryForm(r *http.Request) (map[string]string, error) {
+	values := map[string]string{}
+	if strings.Contains(r.Header.Get("Content-Type"), "application/json") {
+		if err := json.NewDecoder(r.Body).Decode(&values); err != nil {
+			return nil, err
+		}
+		return values, nil
+	}
+
+	if err := r.ParseForm(); err != nil {
+		return nil, err
+	}
+	for _, field := range []string{"id", "title", "display_order", "created_at"} {
+		values[field] = r.FormValue(field)
+	}
+	return values, nil
+}
+
+func parseCategoryID(r *http.Request) (int, error) {
+	if strings.Contains(r.Header.Get("Content-Type"), "application/json") {
+		var payload struct {
+			ID int `json:"id"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+			return 0, err
+		}
+		return payload.ID, nil
+	}
+
+	if err := r.ParseForm(); err != nil {
+		return 0, err
+	}
+	return strconv.Atoi(r.FormValue("id"))
+}
 
 func createAuthCookie(secret []byte, now time.Time) string {
 	timestamp := strconv.FormatInt(now.Unix(), 10)
@@ -166,6 +365,13 @@ func main() {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 			}
 		}))
+	}
+
+	renderNewCategory := func(w http.ResponseWriter, r *http.Request, values map[string]string, errors map[string]string) error {
+		return i.Render(w, r, "NewCategory", inertia.Props{
+			"errors": errors,
+			"values": values,
+		})
 	}
 
 	router.GET("/", gin.WrapH(renderPage("Blog/Home")))
@@ -346,6 +552,179 @@ func main() {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 	})))
 	router.GET("/admin", gin.WrapH(requireAuth(authSecret, renderPage("Admin"))))
+	router.GET("/new-category", gin.WrapH(requireAuth(authSecret, i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := renderNewCategory(w, r, map[string]string{
+			"title":         "",
+			"display_order": "",
+			"created_at":    "",
+		}, map[string]string{}); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+	})))))
+	router.POST("/new-category", gin.WrapH(requireAuth(authSecret, i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		formValues, err := parseCategoryForm(r)
+		if err != nil {
+			http.Error(w, "Unable to read category details.", http.StatusBadRequest)
+			return
+		}
+
+		values := map[string]string{
+			"title":         strings.TrimSpace(formValues["title"]),
+			"display_order": strings.TrimSpace(formValues["display_order"]),
+			"created_at":    strings.TrimSpace(formValues["created_at"]),
+		}
+		displayOrder, createdAt, errors := validateCategory(values["title"], values["display_order"], values["created_at"])
+		if len(errors) > 0 {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			if err := renderNewCategory(w, r, values, errors); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+			return
+		}
+
+		if _, err := db.Exec(
+			"INSERT INTO categories (title, display_order, created_at) VALUES (?, ?, ?)",
+			values["title"],
+			displayOrder,
+			createdAt.Format("2006-01-02 15:04:05"),
+		); err != nil {
+			log.Printf("category creation failed: %v", err)
+			http.Error(w, "Unable to create category.", http.StatusInternalServerError)
+			return
+		}
+
+		http.Redirect(w, r, "/categories", http.StatusSeeOther)
+	})))))
+	router.POST("/edit-category", gin.WrapH(requireAuth(authSecret, i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id, err := parseCategoryID(r)
+		if err != nil || id < 1 {
+			http.Error(w, "A valid category ID is required.", http.StatusBadRequest)
+			return
+		}
+
+		category, err := categoryByID(db, id)
+		if errors.Is(err, sql.ErrNoRows) {
+			http.Error(w, "Category not found.", http.StatusNotFound)
+			return
+		}
+		if err != nil {
+			log.Printf("category lookup failed: %v", err)
+			http.Error(w, "Unable to load category.", http.StatusInternalServerError)
+			return
+		}
+
+		if err := i.Render(w, r, "EditCategory", inertia.Props{
+			"category": category,
+		}); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+	})))))
+	router.PUT("/edit-category", gin.WrapH(requireAuth(authSecret, i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		formValues, err := parseCategoryForm(r)
+		if err != nil {
+			http.Error(w, "Unable to read category details.", http.StatusBadRequest)
+			return
+		}
+
+		id, err := strconv.Atoi(strings.TrimSpace(formValues["id"]))
+		if err != nil || id < 1 {
+			http.Error(w, "A valid category ID is required.", http.StatusBadRequest)
+			return
+		}
+
+		values := map[string]string{
+			"title":         strings.TrimSpace(formValues["title"]),
+			"display_order": strings.TrimSpace(formValues["display_order"]),
+			"created_at":    strings.TrimSpace(formValues["created_at"]),
+		}
+		displayOrder, createdAt, errors := validateCategory(values["title"], values["display_order"], values["created_at"])
+		if len(errors) > 0 {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			if err := i.Render(w, r, "EditCategory", inertia.Props{
+				"category": category{
+					ID:           id,
+					Title:        values["title"],
+					DisplayOrder: displayOrder,
+					CreatedAt:    values["created_at"],
+				},
+				"errors": errors,
+			}); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+			return
+		}
+
+		updated, err := updateCategory(db, id, values["title"], displayOrder, createdAt)
+		if err != nil {
+			log.Printf("category update failed: %v", err)
+			http.Error(w, "Unable to update category.", http.StatusInternalServerError)
+			return
+		}
+		if !updated {
+			http.Error(w, "Category not found.", http.StatusNotFound)
+			return
+		}
+
+		http.Redirect(w, r, "/categories", http.StatusSeeOther)
+	})))))
+	router.DELETE("/delete-category", gin.WrapH(requireAuth(authSecret, i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id, err := parseCategoryID(r)
+		if err != nil || id < 1 {
+			http.Error(w, "A valid category ID is required.", http.StatusBadRequest)
+			return
+		}
+
+		deleted, err := deleteCategory(db, id)
+		if err != nil {
+			log.Printf("category deletion failed: %v", err)
+			http.Error(w, "Unable to delete category.", http.StatusInternalServerError)
+			return
+		}
+		if !deleted {
+			http.Error(w, "Category not found.", http.StatusNotFound)
+			return
+		}
+
+		http.Redirect(w, r, "/categories", http.StatusSeeOther)
+	})))))
+	router.GET("/categories", gin.WrapH(requireAuth(authSecret, i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+		page, err := strconv.Atoi(query.Get("page"))
+		if err != nil || page < 1 {
+			page = 1
+		}
+
+		search := strings.TrimSpace(query.Get("search"))
+		filter := strings.TrimSpace(query.Get("filter"))
+		sort := query.Get("sort")
+		direction := query.Get("direction")
+
+		categories, filterOptions, currentPage, lastPage, total, err := categoryList(db, search, filter, sort, direction, page, 5)
+		if err != nil {
+			log.Printf("category list failed: %v", err)
+			http.Error(w, "Unable to load categories.", http.StatusInternalServerError)
+			return
+		}
+
+		if err := i.Render(w, r, "Categories", inertia.Props{
+			"categories": categories,
+			"pagination": map[string]int{
+				"current_page": currentPage,
+				"per_page":     5,
+				"last_page":    lastPage,
+				"total":        total,
+			},
+			"filters": map[string]string{
+				"search":    search,
+				"filter":    filter,
+				"sort":      sort,
+				"direction": direction,
+			},
+			"filterOptions": filterOptions,
+		}); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+	})))))
 
 	router.NoRoute(gin.WrapH(i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)

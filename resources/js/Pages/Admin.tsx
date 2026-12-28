@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Head } from '@inertiajs/react'
+import { Head, Link as InertiaLink } from '@inertiajs/react'
 import {
   flexRender,
   getCoreRowModel,
@@ -53,6 +53,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Strikethrough,
+  Tags,
   Users,
   X,
 } from 'lucide-react'
@@ -95,9 +96,7 @@ const navigation: { title: string; items: NavItem[] }[] = [
     title: 'Workspace',
     items: [
       { label: 'Overview', icon: Home },
-      { label: 'Analytics', icon: Activity },
-      { label: 'Customers', icon: Users, children: ['All customers', 'Segments', 'Feedback'] },
-      { label: 'Projects', icon: Command, children: ['All projects', 'Active projects', 'Archived'] },
+      { label: 'Categories', icon: Tags, children: ['All Categories', 'New Category'] },
     ],
   },
   {
@@ -119,7 +118,7 @@ function Logo() {
   )
 }
 
-function Sidebar({ mobileOpen, closeMobile }: { mobileOpen: boolean; closeMobile: () => void }) {
+export function Sidebar({ mobileOpen, closeMobile }: { mobileOpen: boolean; closeMobile: () => void }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({ Customers: true })
   const [active, setActive] = useState('Overview')
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
@@ -169,22 +168,44 @@ function Sidebar({ mobileOpen, closeMobile }: { mobileOpen: boolean; closeMobile
                 const isActive = active === item.label
                 return (
                   <div key={item.label}>
-                    <button
-                      className={`nav-item ${isActive ? 'nav-item-active' : ''}`}
-                      onClick={() => item.children ? setExpanded({ ...expanded, [item.label]: !isOpen }) : setActive(item.label)}
-                      aria-expanded={item.children ? Boolean(isOpen) : undefined}
-                    >
-                      <Icon size={17} strokeWidth={1.8} />
-                      <span>{item.label}</span>
-                      {item.badge && <span className="nav-badge">{item.badge}</span>}
-                      {item.children && <ChevronDown className={`nav-chevron ${isOpen ? 'rotated' : ''}`} size={15} />}
-                    </button>
+                    {item.label === 'Overview' ? (
+                      <InertiaLink
+                        href="/admin"
+                        className={`nav-item ${isActive ? 'nav-item-active' : ''}`}
+                        onClick={() => setActive(item.label)}
+                      >
+                        <Icon size={17} strokeWidth={1.8} />
+                        <span>{item.label}</span>
+                      </InertiaLink>
+                    ) : (
+                      <button
+                        className={`nav-item ${isActive ? 'nav-item-active' : ''}`}
+                        onClick={() => item.children ? setExpanded({ ...expanded, [item.label]: !isOpen }) : setActive(item.label)}
+                        aria-expanded={item.children ? Boolean(isOpen) : undefined}
+                      >
+                        <Icon size={17} strokeWidth={1.8} />
+                        <span>{item.label}</span>
+                        {item.badge && <span className="nav-badge">{item.badge}</span>}
+                        {item.children && <ChevronDown className={`nav-chevron ${isOpen ? 'rotated' : ''}`} size={15} />}
+                      </button>
+                    )}
                     {item.children && isOpen && (
                       <div className="nav-submenu">
                         {item.children.map((child) => (
-                          <button key={child} className={`nav-subitem ${active === child ? 'nav-subitem-active' : ''}`} onClick={() => setActive(child)}>
-                            <span className="subitem-dot" />{child}
-                          </button>
+                          child === 'All Categories' || child === 'New Category' ? (
+                            <InertiaLink
+                              key={child}
+                              href={child === 'All Categories' ? '/categories' : '/new-category'}
+                              className={`nav-subitem ${active === child ? 'nav-subitem-active' : ''}`}
+                              onClick={() => setActive(child)}
+                            >
+                              <span className="subitem-dot" />{child}
+                            </InertiaLink>
+                          ) : (
+                            <button key={child} className={`nav-subitem ${active === child ? 'nav-subitem-active' : ''}`} onClick={() => setActive(child)}>
+                              <span className="subitem-dot" />{child}
+                            </button>
+                          )
                         ))}
                       </div>
                     )}
@@ -236,7 +257,7 @@ function Sidebar({ mobileOpen, closeMobile }: { mobileOpen: boolean; closeMobile
   )
 }
 
-function Topbar({ onMenu }: { onMenu: () => void }) {
+export function Topbar({ onMenu }: { onMenu: () => void }) {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const accountMenuRef = useRef<HTMLDivElement>(null)
 

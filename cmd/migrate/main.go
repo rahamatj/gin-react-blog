@@ -18,7 +18,7 @@ func main() {
 
 	direction := os.Args[1]
 
-	db, err := sql.Open("sqlite3", "./crud.db")
+	db, err := sql.Open("sqlite3", "./blog.db")
 	if err != nil {
 		log.Fatal(fmt.Errorf("open database: %w", err))
 	}
