@@ -126,12 +126,11 @@ func categoryByID(db *sql.DB, id int) (category, error) {
 	return item, err
 }
 
-func updateCategory(db *sql.DB, id int, title string, displayOrder int, createdAt time.Time) (bool, error) {
+func updateCategory(db *sql.DB, id int, title string, displayOrder int) (bool, error) {
 	result, err := db.Exec(
-		"UPDATE categories SET title = ?, display_order = ?, created_at = ? WHERE id = ?",
+		"UPDATE categories SET title = ?, display_order = ? WHERE id = ?",
 		title,
 		displayOrder,
-		createdAt.Format("2006-01-02 15:04:05"),
 		id,
 	)
 	if err != nil {
@@ -156,11 +155,10 @@ func deleteCategory(db *sql.DB, id int) (bool, error) {
 	return rowsAffected > 0, nil
 }
 
-func validateCategory(title, displayOrder, createdAt string) (int, time.Time, map[string]string) {
+func validateCategory(title, displayOrder string) (int, map[string]string) {
 	errors := map[string]string{}
 	title = strings.TrimSpace(title)
 	displayOrder = strings.TrimSpace(displayOrder)
-	createdAt = strings.TrimSpace(createdAt)
 
 	if title == "" {
 		errors["title"] = "Title is required."
@@ -171,20 +169,7 @@ func validateCategory(title, displayOrder, createdAt string) (int, time.Time, ma
 		errors["display_order"] = "Display order must be a non-negative integer."
 	}
 
-	var createdAtValue time.Time
-	if createdAt == "" {
-		errors["created_at"] = "Created at is required."
-	} else {
-		createdAtValue, err = time.Parse("2006-01-02T15:04", createdAt)
-		if err != nil {
-			createdAtValue, err = time.Parse("2006-01-02T15:04:05", createdAt)
-		}
-		if err != nil {
-			errors["created_at"] = "Enter a valid created-at date and time."
-		}
-	}
-
-	return displayOrderValue, createdAtValue, errors
+	return displayOrderValue, errors
 }
 
 func parseCategoryForm(r *http.Request) (map[string]string, error) {
@@ -199,7 +184,7 @@ func parseCategoryForm(r *http.Request) (map[string]string, error) {
 	if err := r.ParseForm(); err != nil {
 		return nil, err
 	}
-	for _, field := range []string{"id", "title", "display_order", "created_at"} {
+	for _, field := range []string{"id", "title", "display_order", "subtitle", "category_id", "image", "content"} {
 		values[field] = r.FormValue(field)
 	}
 	return values, nil
@@ -371,6 +356,31 @@ func main() {
 		return i.Render(w, r, "NewCategory", inertia.Props{
 			"errors": errors,
 			"values": values,
+		})
+	}
+
+	renderNewBlog := func(w http.ResponseWriter, r *http.Request, values map[string]string, errors map[string]string) error {
+		categories, err := blogCategoryOptions(db)
+		if err != nil {
+			return err
+		}
+		return i.Render(w, r, "NewBlog", inertia.Props{
+			"categories": categories,
+			"errors":     errors,
+			"values":     values,
+		})
+	}
+
+	renderEditBlog := func(w http.ResponseWriter, r *http.Request, id int, values map[string]string, errors map[string]string) error {
+		categories, err := blogCategoryOptions(db)
+		if err != nil {
+			return err
+		}
+		return i.Render(w, r, "EditBlog", inertia.Props{
+			"id":         id,
+			"categories": categories,
+			"errors":     errors,
+			"values":     values,
 		})
 	}
 
@@ -556,7 +566,6 @@ func main() {
 		if err := renderNewCategory(w, r, map[string]string{
 			"title":         "",
 			"display_order": "",
-			"created_at":    "",
 		}, map[string]string{}); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 		}
@@ -571,9 +580,8 @@ func main() {
 		values := map[string]string{
 			"title":         strings.TrimSpace(formValues["title"]),
 			"display_order": strings.TrimSpace(formValues["display_order"]),
-			"created_at":    strings.TrimSpace(formValues["created_at"]),
 		}
-		displayOrder, createdAt, errors := validateCategory(values["title"], values["display_order"], values["created_at"])
+		displayOrder, errors := validateCategory(values["title"], values["display_order"])
 		if len(errors) > 0 {
 			w.WriteHeader(http.StatusUnprocessableEntity)
 			if err := renderNewCategory(w, r, values, errors); err != nil {
@@ -583,10 +591,9 @@ func main() {
 		}
 
 		if _, err := db.Exec(
-			"INSERT INTO categories (title, display_order, created_at) VALUES (?, ?, ?)",
+			"INSERT INTO categories (title, display_order, created_at) VALUES (?, ?, CURRENT_TIMESTAMP)",
 			values["title"],
 			displayOrder,
-			createdAt.Format("2006-01-02 15:04:05"),
 		); err != nil {
 			log.Printf("category creation failed: %v", err)
 			http.Error(w, "Unable to create category.", http.StatusInternalServerError)
@@ -635,9 +642,8 @@ func main() {
 		values := map[string]string{
 			"title":         strings.TrimSpace(formValues["title"]),
 			"display_order": strings.TrimSpace(formValues["display_order"]),
-			"created_at":    strings.TrimSpace(formValues["created_at"]),
 		}
-		displayOrder, createdAt, errors := validateCategory(values["title"], values["display_order"], values["created_at"])
+		displayOrder, errors := validateCategory(values["title"], values["display_order"])
 		if len(errors) > 0 {
 			w.WriteHeader(http.StatusUnprocessableEntity)
 			if err := i.Render(w, r, "EditCategory", inertia.Props{
@@ -645,7 +651,6 @@ func main() {
 					ID:           id,
 					Title:        values["title"],
 					DisplayOrder: displayOrder,
-					CreatedAt:    values["created_at"],
 				},
 				"errors": errors,
 			}); err != nil {
@@ -654,7 +659,7 @@ func main() {
 			return
 		}
 
-		updated, err := updateCategory(db, id, values["title"], displayOrder, createdAt)
+		updated, err := updateCategory(db, id, values["title"], displayOrder)
 		if err != nil {
 			log.Printf("category update failed: %v", err)
 			http.Error(w, "Unable to update category.", http.StatusInternalServerError)
@@ -708,6 +713,179 @@ func main() {
 
 		if err := i.Render(w, r, "Categories", inertia.Props{
 			"categories": categories,
+			"pagination": map[string]int{
+				"current_page": currentPage,
+				"per_page":     5,
+				"last_page":    lastPage,
+				"total":        total,
+			},
+			"filters": map[string]string{
+				"search":    search,
+				"filter":    filter,
+				"sort":      sort,
+				"direction": direction,
+			},
+			"filterOptions": filterOptions,
+		}); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+	})))))
+	router.GET("/new-blog", gin.WrapH(requireAuth(authSecret, i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := renderNewBlog(w, r, map[string]string{
+			"title":       "",
+			"subtitle":    "",
+			"category_id": "",
+			"image":       "",
+			"content":     "",
+		}, map[string]string{}); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+	})))))
+	router.POST("/new-blog", gin.WrapH(requireAuth(authSecret, i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxBlogRequestBytes)
+		formValues, err := parseCategoryForm(r)
+		if err != nil {
+			http.Error(w, "Unable to read blog details.", http.StatusBadRequest)
+			return
+		}
+
+		values := map[string]string{}
+		for _, field := range []string{"title", "subtitle", "category_id", "image", "content"} {
+			values[field] = strings.TrimSpace(formValues[field])
+		}
+		categoryID, errors, err := validateBlog(db, values)
+		if err != nil {
+			log.Printf("blog validation failed: %v", err)
+			http.Error(w, "Unable to create blog.", http.StatusInternalServerError)
+			return
+		}
+		if len(errors) > 0 {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			if err := renderNewBlog(w, r, values, errors); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+			return
+		}
+
+		if err := createBlog(db, values, categoryID); err != nil {
+			log.Printf("blog creation failed: %v", err)
+			http.Error(w, "Unable to create blog.", http.StatusInternalServerError)
+			return
+		}
+
+		http.Redirect(w, r, "/blogs", http.StatusSeeOther)
+	})))))
+	router.POST("/edit-blog", gin.WrapH(requireAuth(authSecret, i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id, err := parseCategoryID(r)
+		if err != nil || id < 1 {
+			http.Error(w, "A valid blog ID is required.", http.StatusBadRequest)
+			return
+		}
+
+		values, err := blogFormValues(db, id)
+		if errors.Is(err, sql.ErrNoRows) {
+			http.Error(w, "Blog not found.", http.StatusNotFound)
+			return
+		}
+		if err != nil {
+			log.Printf("blog lookup failed: %v", err)
+			http.Error(w, "Unable to load blog.", http.StatusInternalServerError)
+			return
+		}
+
+		if err := renderEditBlog(w, r, id, values, map[string]string{}); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+	})))))
+	router.PUT("/edit-blog", gin.WrapH(requireAuth(authSecret, i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxBlogRequestBytes)
+		formValues, err := parseCategoryForm(r)
+		if err != nil {
+			http.Error(w, "Unable to read blog details.", http.StatusBadRequest)
+			return
+		}
+
+		id, err := strconv.Atoi(strings.TrimSpace(formValues["id"]))
+		if err != nil || id < 1 {
+			http.Error(w, "A valid blog ID is required.", http.StatusBadRequest)
+			return
+		}
+
+		values := map[string]string{}
+		for _, field := range []string{"title", "subtitle", "category_id", "image", "content"} {
+			values[field] = strings.TrimSpace(formValues[field])
+		}
+		categoryID, errors, err := validateBlog(db, values)
+		if err != nil {
+			log.Printf("blog validation failed: %v", err)
+			http.Error(w, "Unable to update blog.", http.StatusInternalServerError)
+			return
+		}
+		if len(errors) > 0 {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			if err := renderEditBlog(w, r, id, values, errors); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+			return
+		}
+
+		updated, err := updateBlog(db, id, values, categoryID)
+		if err != nil {
+			log.Printf("blog update failed: %v", err)
+			http.Error(w, "Unable to update blog.", http.StatusInternalServerError)
+			return
+		}
+		if !updated {
+			http.Error(w, "Blog not found.", http.StatusNotFound)
+			return
+		}
+
+		http.Redirect(w, r, "/blogs", http.StatusSeeOther)
+	})))))
+	router.DELETE("/delete-blog", gin.WrapH(requireAuth(authSecret, i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id, err := parseCategoryID(r)
+		if err != nil || id < 1 {
+			http.Error(w, "A valid blog ID is required.", http.StatusBadRequest)
+			return
+		}
+
+		deleted, err := deleteBlog(db, id)
+		if err != nil {
+			log.Printf("blog deletion failed: %v", err)
+			http.Error(w, "Unable to delete blog.", http.StatusInternalServerError)
+			return
+		}
+		if !deleted {
+			http.Error(w, "Blog not found.", http.StatusNotFound)
+			return
+		}
+
+		http.Redirect(w, r, "/blogs", http.StatusSeeOther)
+	})))))
+	router.GET("/blogs", gin.WrapH(requireAuth(authSecret, i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+		page, err := strconv.Atoi(query.Get("page"))
+		if err != nil || page < 1 {
+			page = 1
+		}
+
+		search := strings.TrimSpace(query.Get("search"))
+		filter := strings.TrimSpace(query.Get("filter"))
+		sort := query.Get("sort")
+		direction := query.Get("direction")
+		if sort == "" {
+			sort, direction = "created_at", "desc"
+		}
+
+		blogs, filterOptions, currentPage, lastPage, total, err := blogList(db, search, filter, sort, direction, page, 5)
+		if err != nil {
+			log.Printf("blog list failed: %v", err)
+			http.Error(w, "Unable to load blogs.", http.StatusInternalServerError)
+			return
+		}
+
+		if err := i.Render(w, r, "Blogs", inertia.Props{
+			"blogs": blogs,
 			"pagination": map[string]int{
 				"current_page": currentPage,
 				"per_page":     5,

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 .admin-app {
   min-height: 100vh;
@@ -200,6 +200,22 @@ kbd { margin-left: auto; padding: 2px 5px; border: 1px solid #e8e8ed; border-rad
 .editor-panel .editor-content { font-size: 13.104px; }
 .editor-panel .editor-content h2 { font-size: 17.136px; }
 .editor-panel .editor-footer { font-size: 12.096px; }
+.rich-text-editor { border: 1px solid #e5e5eb; border-radius: 6px; background: white; transition: border-color .15s, box-shadow .15s; }
+.rich-text-editor:focus-within { border-color: #aaa1ec; box-shadow: 0 0 0 3px #7164df19; }
+.rich-text-editor-invalid { border-color: #c94d57; }
+.rich-text-editor .editor-toolbar { flex-wrap: wrap; gap: 4px 8px; margin: 0; border-width: 0 0 1px; }
+.rich-text-editor .editor-tool-group { display: flex; gap: 3px; }
+.rich-text-editor .editor-tool { min-width: 30px; height: 30px; }
+.rich-text-editor .editor-tool:disabled { opacity: .4; cursor: default; }
+.rich-text-editor .editor-content { min-height: 280px; max-height: 560px; margin: 0; border: 0; color: #50515b; font-size: 13.104px; }
+.rich-text-editor .editor-content { font-synthesis: style; }
+.rich-text-editor .editor-content:focus-visible { outline: 0; box-shadow: none; }
+.rich-text-editor .editor-content ul { list-style: disc; }
+.rich-text-editor .editor-content ol { list-style: decimal; }
+.rich-text-editor .editor-content :is(h2, h3) { font-family: 'Manrope', sans-serif; font-weight: 700; }
+.rich-text-editor .editor-content h2 { font-size: 18.144px; }
+.rich-text-editor .editor-content h3 { margin: 8px 0; color: #45454f; font-size: 15.12px; }
+.rich-text-editor .editor-content blockquote { margin: 9px 0; padding-left: 12px; border-left: 3px solid #dcd9f7; }
 
 @media (min-width: 1500px) { .page-content { padding-right: 42px; padding-left: 42px; } }
 @media (max-width: 1100px) {

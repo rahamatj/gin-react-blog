@@ -17,8 +17,7 @@ export default function Home() {
       <Head title="Northstar — A Journal for Curious Minds" />
       <section className="site-container grid gap-10 py-16 lg:grid-cols-[1.15fr_.85fr] lg:items-end lg:py-24">
         <div>
-          <p className="eyebrow">Independent journal · Issue 08</p>
-          <h1 className="mt-5 max-w-4xl text-5xl leading-[0.94] tracking-tight sm:text-7xl lg:text-8xl">
+          <h1 className="max-w-4xl text-5xl leading-[0.94] tracking-tight sm:text-7xl lg:text-8xl">
             Ideas for a more considered life.
           </h1>
         </div>

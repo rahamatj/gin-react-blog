@@ -1,0 +1,3 @@
+ALTER TABLE blogs DROP COLUMN content;
+ALTER TABLE blogs DROP COLUMN image;
+ALTER TABLE blogs DROP COLUMN subtitle;

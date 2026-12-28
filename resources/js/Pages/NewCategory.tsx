@@ -5,7 +5,6 @@ import { Sidebar, Topbar } from './Admin'
 export type CategoryFormValues = {
   title: string
   display_order: string
-  created_at: string
 }
 
 type NewCategoryProps = {
@@ -48,16 +47,6 @@ export function CategoryFields({
         />
         {errors.display_order && <small className="field-error">{errors.display_order}</small>}
       </label>
-      <label className="field">
-        <span>Created at <b>*</b></span>
-        <input
-          type="datetime-local"
-          value={form.created_at}
-          onChange={(event) => setForm({ ...form, created_at: event.target.value })}
-          aria-invalid={Boolean(errors.created_at)}
-        />
-        {errors.created_at && <small className="field-error">{errors.created_at}</small>}
-      </label>
     </>
   )
 }
@@ -67,7 +56,6 @@ export default function NewCategory({ errors = {}, values }: NewCategoryProps) {
   const [form, setForm] = useState({
     title: values?.title ?? '',
     display_order: values?.display_order ?? '',
-    created_at: values?.created_at ?? '',
   })
 
   useEffect(() => {

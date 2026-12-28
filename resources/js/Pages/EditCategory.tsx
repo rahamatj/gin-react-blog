@@ -8,7 +8,6 @@ type EditCategoryProps = {
     id: number
     title: string
     display_order: number
-    created_at: string
   }
   errors?: Record<string, string>
 }
@@ -18,7 +17,6 @@ export default function EditCategory({ category, errors = {} }: EditCategoryProp
   const [form, setForm] = useState<CategoryFormValues>({
     title: category.title,
     display_order: String(category.display_order),
-    created_at: category.created_at.replace(' ', 'T').slice(0, 16),
   })
 
   const submit = (event: FormEvent<HTMLFormElement>) => {

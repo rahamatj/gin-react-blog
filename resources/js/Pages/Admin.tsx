@@ -45,6 +45,7 @@ import {
   Menu,
   MessageSquare,
   MoreHorizontal,
+  Newspaper,
   PanelLeftClose,
   Plus,
   Search,
@@ -97,6 +98,7 @@ const navigation: { title: string; items: NavItem[] }[] = [
     items: [
       { label: 'Overview', icon: Home },
       { label: 'Categories', icon: Tags, children: ['All Categories', 'New Category'] },
+      { label: 'Blogs', icon: Newspaper, children: ['All Blogs', 'New Blog'] },
     ],
   },
   {
@@ -108,6 +110,13 @@ const navigation: { title: string; items: NavItem[] }[] = [
     ],
   },
 ]
+
+const childLinks: Record<string, string> = {
+  'All Categories': '/categories',
+  'New Category': '/new-category',
+  'All Blogs': '/blogs',
+  'New Blog': '/new-blog',
+}
 
 function Logo() {
   return (
@@ -192,10 +201,10 @@ export function Sidebar({ mobileOpen, closeMobile }: { mobileOpen: boolean; clos
                     {item.children && isOpen && (
                       <div className="nav-submenu">
                         {item.children.map((child) => (
-                          child === 'All Categories' || child === 'New Category' ? (
+                          childLinks[child] ? (
                             <InertiaLink
                               key={child}
-                              href={child === 'All Categories' ? '/categories' : '/new-category'}
+                              href={childLinks[child]}
                               className={`nav-subitem ${active === child ? 'nav-subitem-active' : ''}`}
                               onClick={() => setActive(child)}
                             >

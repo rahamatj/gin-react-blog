@@ -5,7 +5,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	_ "modernc.org/sqlite"
 )
@@ -69,17 +68,17 @@ func TestCategoryList(t *testing.T) {
 }
 
 func TestValidateCategory(t *testing.T) {
-	displayOrder, createdAt, errors := validateCategory("Design", "2", "2026-01-02T15:04")
+	displayOrder, errors := validateCategory("Design", "2")
 	if len(errors) != 0 {
 		t.Fatalf("expected valid category, got errors %#v", errors)
 	}
 
-	if displayOrder != 2 || createdAt.Format("2006-01-02 15:04") != "2026-01-02 15:04" {
-		t.Fatalf("unexpected parsed category values: %d %v", displayOrder, createdAt)
+	if displayOrder != 2 {
+		t.Fatalf("unexpected parsed display order: %d", displayOrder)
 	}
 
-	_, _, errors = validateCategory("", "-1", "invalid")
-	if errors["title"] == "" || errors["display_order"] == "" || errors["created_at"] == "" {
+	_, errors = validateCategory("", "-1")
+	if errors["title"] == "" || errors["display_order"] == "" {
 		t.Fatalf("expected validation errors for every field, got %#v", errors)
 	}
 }
@@ -88,7 +87,7 @@ func TestParseCategoryFormJSON(t *testing.T) {
 	request := httptest.NewRequest(
 		"POST",
 		"/new-category",
-		strings.NewReader(`{"title":"Design","display_order":"2","created_at":"2026-01-02T15:04"}`),
+		strings.NewReader(`{"title":"Design","display_order":"2"}`),
 	)
 	request.Header.Set("Content-Type", "application/json")
 
@@ -97,7 +96,7 @@ func TestParseCategoryFormJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if values["title"] != "Design" || values["display_order"] != "2" || values["created_at"] != "2026-01-02T15:04" {
+	if values["title"] != "Design" || values["display_order"] != "2" {
 		t.Fatalf("unexpected category form values: %#v", values)
 	}
 }
@@ -182,8 +181,7 @@ func TestUpdateCategory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	createdAt, _ := time.Parse("2006-01-02T15:04", "2026-02-03T12:30")
-	updated, err := updateCategory(db, 1, "Culture", 4, createdAt)
+	updated, err := updateCategory(db, 1, "Culture", 4)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +193,7 @@ func TestUpdateCategory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if item.Title != "Culture" || item.DisplayOrder != 4 || item.CreatedAt != "2026-02-03 12:30:00" {
+	if item.Title != "Culture" || item.DisplayOrder != 4 || item.CreatedAt != "2026-01-01 00:00:00" {
 		t.Fatalf("unexpected updated category: %#v", item)
 	}
 }
@@ -204,7 +202,7 @@ func TestParseCategoryFormJSONWithID(t *testing.T) {
 	request := httptest.NewRequest(
 		"PUT",
 		"/edit-category",
-		strings.NewReader(`{"id":"7","title":"Design","display_order":"2","created_at":"2026-01-02T15:04"}`),
+		strings.NewReader(`{"id":"7","title":"Design","display_order":"2"}`),
 	)
 	request.Header.Set("Content-Type", "application/json")
 
