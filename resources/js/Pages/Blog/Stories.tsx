@@ -1,16 +1,14 @@
 import { Head } from "@inertiajs/react";
 import { useState } from "react";
 import { BlogLayout } from "./components";
-import { stories } from "./data";
-import { StoryCard } from "./StoryCard";
+import { StoryCard, type StorySummary } from "./StoryCard";
 
-const categories = ["All stories", "Design", "Culture", "Wellbeing", "Creative Practice"];
+const ALL = "All stories";
 
-export default function Stories() {
-  const [category, setCategory] = useState("All stories");
-  const visible = category === "All stories"
-    ? stories
-    : stories.filter((story) => story.category === category);
+export default function Stories({ blogs }: { blogs: StorySummary[] }) {
+  const [category, setCategory] = useState(ALL);
+  const categories = [ALL, ...new Set(blogs.map((blog) => blog.category).filter(Boolean))];
+  const visible = category === ALL ? blogs : blogs.filter((blog) => blog.category === category);
 
   return (
     <BlogLayout active="stories">
@@ -40,7 +38,8 @@ export default function Stories() {
       </section>
       <section className="bg-white py-16" aria-label="Story archive">
         <div className="site-container grid gap-x-8 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
-          {visible.map((story) => <StoryCard key={story.title} story={story} />)}
+          {visible.map((story) => <StoryCard key={story.id} story={story} />)}
+          {blogs.length === 0 && <p className="text-ink/65">No stories yet. Please check back soon.</p>}
         </div>
       </section>
     </BlogLayout>

@@ -1,10 +1,11 @@
 import { Head, Link } from "@inertiajs/react";
 import { FormEvent, useState } from "react";
+import { formatDate } from "../../formatDateTime";
 import { BlogLayout } from "./components";
-import { stories } from "./data";
-import { StoryCard } from "./StoryCard";
+import { StoryCard, type StorySummary } from "./StoryCard";
 
-export default function Home() {
+export default function Home({ blogs }: { blogs: StorySummary[] }) {
+  const [latest, ...recent] = blogs;
   const [subscribed, setSubscribed] = useState(false);
 
   function subscribe(event: FormEvent<HTMLFormElement>) {
@@ -32,36 +33,35 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="site-container pb-20" aria-labelledby="featured-heading">
+      {latest && <section className="site-container pb-20" aria-labelledby="featured-heading">
         <article className="group grid overflow-hidden rounded-[2rem] bg-ink text-white shadow-soft lg:grid-cols-[1.15fr_.85fr]">
           <img
-            src="https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&w=1400&q=85"
-            alt="Sunlit room with a wooden desk and leafy plants"
+            src={latest.image}
+            alt=""
             width="1400"
             height="933"
             className="h-72 w-full object-cover sm:h-[28rem] lg:h-full"
             fetchPriority="high"
           />
-          <div className="flex flex-col justify-between p-8 sm:p-12 lg:p-14">
+          <div className="flex min-w-0 flex-col justify-between p-8 sm:p-12 lg:p-14">
             <div>
-              <p className="eyebrow text-[#e9a183]">Field Notes · Design</p>
-              <h2 id="featured-heading" className="mt-5 text-4xl leading-tight sm:text-5xl">
-                The rooms that help us think more clearly
+              {latest.category && <p className="eyebrow text-[#e9a183]">{latest.category}</p>}
+              <h2 id="featured-heading" className="mt-5 break-words text-4xl leading-tight sm:text-5xl">
+                {latest.title}
               </h2>
-              <p className="mt-6 max-w-lg leading-7 text-white/70">
-                A practical look at light, texture, and the small rituals that turn
-                a workspace into a place of focus.
+              <p className="mt-6 max-w-lg break-words leading-7 text-white/70">
+                {latest.subtitle}
               </p>
             </div>
             <div className="mt-10 flex items-center justify-between gap-4 border-t border-white/15 pt-6">
-              <span className="text-sm text-white/60">8 min read</span>
-              <Link href="/article" className="rounded-full bg-white px-5 py-3 text-sm font-bold text-ink transition-colors hover:bg-sage">
+              <span className="text-sm text-white/60">{formatDate(latest.created_at)}</span>
+              <Link href={`/blog/${latest.id}`} className="rounded-full bg-white px-5 py-3 text-sm font-bold text-ink transition-colors hover:bg-sage">
                 Read story <span aria-hidden="true">→</span>
               </Link>
             </div>
           </div>
         </article>
-      </section>
+      </section>}
 
       <section id="latest" className="bg-white py-20" aria-labelledby="latest-heading">
         <div className="site-container">
@@ -74,9 +74,13 @@ export default function Home() {
               View all stories →
             </Link>
           </div>
-          <div className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {stories.slice(1, 4).map((story) => <StoryCard key={story.title} story={story} />)}
-          </div>
+          {recent.length > 0 ? (
+            <div className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+              {recent.map((story) => <StoryCard key={story.id} story={story} />)}
+            </div>
+          ) : (
+            <p className="mt-10 text-ink/65">More stories are on the way.</p>
+          )}
           <Link href="/stories" className="button-secondary mt-10 sm:hidden">View all stories</Link>
         </div>
       </section>

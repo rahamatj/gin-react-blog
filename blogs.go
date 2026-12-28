@@ -140,6 +140,64 @@ func blogList(db *sql.DB, search, filter, sort, direction string, page, perPage 
 	return blogs, filterOptions, page, lastPage, total, nil
 }
 
+type featuredBlog struct {
+	ID        int    `json:"id"`
+	Title     string `json:"title"`
+	Subtitle  string `json:"subtitle"`
+	Category  string `json:"category"`
+	Image     string `json:"image"`
+	CreatedAt string `json:"created_at"`
+}
+
+// latestBlogs returns the most recently created blogs, newest first. A negative
+// limit returns all of them.
+func latestBlogs(db *sql.DB, limit int) ([]featuredBlog, error) {
+	rows, err := db.Query(
+		"SELECT blogs.id, blogs.title, blogs.subtitle, COALESCE(categories.title, ''), blogs.image, CAST(blogs.created_at AS TEXT)"+
+			" FROM blogs LEFT JOIN categories ON categories.id = blogs.category_id"+
+			" ORDER BY blogs.created_at DESC, blogs.id DESC LIMIT ?",
+		limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	blogs := []featuredBlog{}
+	for rows.Next() {
+		var item featuredBlog
+		if err := rows.Scan(&item.ID, &item.Title, &item.Subtitle, &item.Category, &item.Image, &item.CreatedAt); err != nil {
+			return nil, err
+		}
+		blogs = append(blogs, item)
+	}
+	return blogs, rows.Err()
+}
+
+type blogStory struct {
+	featuredBlog
+	Content string `json:"content"`
+}
+
+// findBlogStory returns a blog for public reading, or nil if it does not exist.
+func findBlogStory(db *sql.DB, id int) (*blogStory, error) {
+	var item blogStory
+	err := db.QueryRow(
+		"SELECT blogs.id, blogs.title, blogs.subtitle, COALESCE(categories.title, ''), blogs.image, blogs.content, CAST(blogs.created_at AS TEXT)"+
+			" FROM blogs LEFT JOIN categories ON categories.id = blogs.category_id WHERE blogs.id = ?",
+		id,
+	).Scan(&item.ID, &item.Title, &item.Subtitle, &item.Category, &item.Image, &item.Content, &item.CreatedAt)
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	// Rows can predate or bypass the form's cleaning, so clean again here.
+	item.Content = blogContentPolicy.Sanitize(item.Content)
+	return &item, nil
+}
+
 func blogCategoryOptions(db *sql.DB) ([]category, error) {
 	rows, err := db.Query("SELECT id, title FROM categories ORDER BY display_order, title")
 	if err != nil {

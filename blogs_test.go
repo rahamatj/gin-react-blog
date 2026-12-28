@@ -206,6 +206,65 @@ func TestValidateBlog(t *testing.T) {
 	}
 }
 
+func TestLatestBlogs(t *testing.T) {
+	db := newBlogTestDB(t)
+
+	if _, err := db.Exec(`INSERT INTO blogs (title, category_id, created_at) VALUES
+		('Old', 1, '2025-01-01 00:00:00'),
+		('Tie', 2, '2026-01-03 00:00:00')`); err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		limit int
+		want  string
+	}{
+		{2, "Tie:Culture Charlie:"},
+		{-1, "Tie:Culture Charlie: Bravo:Culture Alpha:Design Old:Design"},
+	} {
+		blogs, err := latestBlogs(db, test.limit)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := []string{}
+		for _, item := range blogs {
+			got = append(got, item.Title+":"+item.Category)
+		}
+		if strings.Join(got, " ") != test.want {
+			t.Errorf("limit %d: expected %q, got %q", test.limit, test.want, got)
+		}
+	}
+
+	if _, err := db.Exec("DELETE FROM blogs"); err != nil {
+		t.Fatal(err)
+	}
+	if blogs, err := latestBlogs(db, 4); err != nil || blogs == nil || len(blogs) != 0 {
+		t.Fatalf("expected an empty list, got %#v, %v", blogs, err)
+	}
+}
+
+func TestFindBlogStory(t *testing.T) {
+	db := newBlogTestDB(t)
+
+	if _, err := db.Exec("UPDATE blogs SET subtitle = 'Sub', image = 'https://example.com/a.jpg', content = '<p>Hi <em>there</em></p><script>alert(1)</script>' WHERE id = 2"); err != nil {
+		t.Fatal(err)
+	}
+	story, err := findBlogStory(db, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if story == nil {
+		t.Fatal("expected a blog")
+	}
+	want := blogStory{featuredBlog{2, "Bravo", "Sub", "Culture", "https://example.com/a.jpg", "2026-01-02 00:00:00"}, "<p>Hi <em>there</em></p>"}
+	if *story != want {
+		t.Fatalf("expected %#v, got %#v", want, *story)
+	}
+
+	if story, err := findBlogStory(db, 99); err != nil || story != nil {
+		t.Fatalf("expected no blog, got %#v, %v", story, err)
+	}
+}
+
 func TestValidateBlogLengths(t *testing.T) {
 	db := newBlogTestDB(t)
 

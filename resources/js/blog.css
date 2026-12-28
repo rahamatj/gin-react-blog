@@ -1764,3 +1764,33 @@ a,
     line-height: 1;
   }
 }
+
+/* Blog content written in the admin editor. */
+.story-content,
+.story-back {
+  max-width: 680px;
+  margin-inline: auto;
+}
+
+.story-content {
+  color: rgb(24 33 27 / 0.8);
+  font-size: 1.125rem;
+  line-height: 2rem;
+  overflow-wrap: break-word;
+}
+
+.story-content > * + * { margin-top: 1.5rem; }
+.story-content h2 { margin-top: 3.5rem; font-size: 2.25rem; line-height: 1.15; }
+.story-content h3 { margin-top: 2.5rem; font-size: 1.625rem; line-height: 1.25; }
+.story-content > :first-child { margin-top: 0; }
+.story-content ul,
+.story-content ol { padding-left: 1.5rem; }
+.story-content ul { list-style: disc; }
+.story-content ol { list-style: decimal; }
+.story-content li + li { margin-top: 0.5rem; }
+.story-content a { color: #c96845; text-decoration: underline; text-underline-offset: 3px; }
+.story-content blockquote { padding-left: 1.75rem; border-left: 4px solid #c96845; font-family: Georgia, Cambria, "Times New Roman", serif; font-size: 1.5rem; }
+.story-content pre { overflow-x: auto; padding: 1rem; border-radius: 0.75rem; background: rgb(24 33 27 / 0.06); font-size: 0.95rem; }
+.story-back { margin-top: 4rem; }
+
+.break-words { overflow-wrap: break-word; }

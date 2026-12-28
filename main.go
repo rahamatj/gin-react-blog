@@ -384,8 +384,51 @@ func main() {
 		})
 	}
 
-	router.GET("/", gin.WrapH(renderPage("Blog/Home")))
-	router.GET("/stories", gin.WrapH(renderPage("Blog/Stories")))
+	renderBlogs := func(page string, limit int) http.Handler {
+		return i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			blogs, err := latestBlogs(db, limit)
+			if err != nil {
+				log.Printf("latest blogs lookup failed: %v", err)
+				http.Error(w, "Unable to load blogs.", http.StatusInternalServerError)
+				return
+			}
+			if err := i.Render(w, r, page, inertia.Props{"blogs": blogs}); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+		}))
+	}
+
+	// The home page features the newest blog and lists the next three.
+	router.GET("/", gin.WrapH(renderBlogs("Blog/Home", 4)))
+	router.GET("/stories", gin.WrapH(renderBlogs("Blog/Stories", -1)))
+	notFound := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		if err := i.Render(w, r, "Blog/NotFound", inertia.Props{}); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+	})
+	router.GET("/blog/:id", func(c *gin.Context) {
+		i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			id, err := strconv.Atoi(c.Param("id"))
+			if err != nil || id < 1 {
+				notFound(w, r)
+				return
+			}
+			story, err := findBlogStory(db, id)
+			if err != nil {
+				log.Printf("blog lookup failed: %v", err)
+				http.Error(w, "Unable to load the blog.", http.StatusInternalServerError)
+				return
+			}
+			if story == nil {
+				notFound(w, r)
+				return
+			}
+			if err := i.Render(w, r, "Blog/Story", inertia.Props{"blog": story}); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+		})).ServeHTTP(c.Writer, c.Request)
+	})
 	router.GET("/article", gin.WrapH(renderPage("Blog/Article")))
 	router.GET("/about", gin.WrapH(renderPage("Blog/About")))
 	router.GET("/contact", gin.WrapH(renderPage("Blog/Contact")))
@@ -904,12 +947,7 @@ func main() {
 		}
 	})))))
 
-	router.NoRoute(gin.WrapH(i.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusNotFound)
-		if err := i.Render(w, r, "Blog/NotFound", inertia.Props{}); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
-	}))))
+	router.NoRoute(gin.WrapH(i.Middleware(notFound)))
 
 	log.Println("Northstar is running at http://localhost:8080")
 	if err := router.Run(":8080"); err != nil {
